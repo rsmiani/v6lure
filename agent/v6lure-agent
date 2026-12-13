@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# On-instance agent: starts/stops honeypot services and the disclosure schedule.
+#   sudo v6lure-agent start|stop|status|disclose
+# The instance role (control|crawler|dns|peer|search-engines|forums) comes from GCE
+# metadata key "v6lure-role" (set by `v6lure deploy`), or from $V6LURE_ROLE.
+set -uo pipefail
+ROOT=/opt/v6lure
+LOG=/var/log/v6lure
+MD=http://metadata.google.internal/computeMetadata/v1/instance/attributes
+md() { curl -fs -H 'Metadata-Flavor: Google' "$MD/$1" 2>/dev/null || true; }
+ROLE="${V6LURE_ROLE:-$(md v6lure-role)}"; ROLE="${ROLE:-control}"
+RUNS="${V6LURE_RUNS:-$(md v6lure-runs-per-day)}"; RUNS="${RUNS:-2}"
+PY=/usr/bin/python3
+mkdir -p "$LOG"/{pcap,web,cowrie,disclosure}
+
+pidf() { echo "/run/v6lure-$1.pid"; }
+running() { [ -f "$(pidf "$1")" ] && kill -0 "$(cat "$(pidf "$1")")" 2>/dev/null; }
+launch() {  # name, command...
+  local n=$1; shift
+  if running "$n"; then echo "$n already running"; return; fi
+  nohup "$@" >>"$LOG/$n.out" 2>&1 & echo $! >"$(pidf "$n")"; echo "started $n (pid $!)"
+}
+halt() { running "$1" && kill "$(cat "$(pidf "$1")")" && rm -f "$(pidf "$1")" && echo "stopped $1"; }
+
+start() {
+  # 1) packet capture FIRST: application logs miss SYN-only scans (paper, lesson L3)
+  launch pcap tcpdump -i any -n -U -G 86400 -w "$LOG/pcap/$(hostname)-%Y%m%d.pcap" ip6
+  # 2) honeypots
+  sudo -u cowrie /home/cowrie/cowrie/cowrie-env/bin/cowrie start >/dev/null && echo "started cowrie"
+  launch web $PY "$ROOT/agent/services/web_honeypot.py" --log "$LOG/web/web.jsonl" \
+      --http-port 28080 --https-port 28443 \
+      --cert "$ROOT/agent/services/cert.pem" --key "$ROOT/agent/services/key.pem"
+  # 3) disclosure schedule: RUNS times/day, each at a random minute of its time slot
+  if [ "$ROLE" != control ]; then
+    slot=$((24 / RUNS)); line=""
+    for ((i = 0; i < RUNS; i++)); do line+="$((i * slot)),"; done
+    echo "0 ${line%,} * * * root sleep \$((RANDOM % ($slot*3600))); /usr/local/bin/v6lure-agent disclose" \
+        >/etc/cron.d/v6lure
+    echo "disclosure role '$ROLE' scheduled ${RUNS}x/day"
+  else
+    rm -f /etc/cron.d/v6lure; echo "control instance: no disclosure"
+  fi
+}
+
+disclose() {
+  local out="$LOG/disclosure/$(date -u +%Y%m%dT%H%M%SZ)-$ROLE.jsonl"
+  case "$ROLE" in
+    crawler)        $PY "$ROOT/agent/disclosure/crawler.py" --sites "$ROOT/agent/data/ipv6_sites.csv" --out "$out" ;;
+    dns)            $PY "$ROOT/agent/disclosure/dns_probe.py" --resolvers "$ROOT/agent/data/ipv6_resolvers.txt" --out "$out" ;;
+    peer)           $PY "$ROOT/agent/disclosure/peer.py" --targets "$ROOT/agent/data/peers.txt" --out "$out" ;;
+    search-engines) $PY "$ROOT/agent/disclosure/search_engines.py" --out "$out" ;;
+    forums)         echo "forum disclosure is manual: see docs/disclosure.md" ;;
+    *)              echo "nothing to disclose for role $ROLE" ;;
+  esac
+}
+
+stop() {
+  rm -f /etc/cron.d/v6lure
+  halt web; sudo -u cowrie /home/cowrie/cowrie/cowrie-env/bin/cowrie stop >/dev/null 2>&1 && echo "stopped cowrie"
+  halt pcap
+}
+
+status() {
+  echo "role=$ROLE runs/day=$RUNS"
+  for s in pcap web; do running $s && echo "$s: running" || echo "$s: stopped"; done
+  sudo -u cowrie /home/cowrie/cowrie/cowrie-env/bin/cowrie status 2>/dev/null | tail -1
+  [ -f /etc/cron.d/v6lure ] && echo "disclosure: scheduled" || echo "disclosure: off"
+}
+
+case "${1:-}" in
+  start) start ;; stop) stop ;; status) status ;; disclose) disclose ;;
+  *) echo "usage: $0 start|stop|status|disclose"; exit 1 ;;
+esac

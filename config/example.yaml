@@ -1,0 +1,19 @@
+# v6lure experiment definition (mirrors Exp. B of the NOMS 2027 paper)
+project: my-gcp-project
+regions: [us-west1, europe-west1, asia-east1, southamerica-east1, me-west1]
+management_ipv4: ["203.0.113.10/32"]     # your collector/management host; never 0.0.0.0/0
+network: v6lure-net
+machine_type: e2-small
+image_family: debian-12
+image_project: debian-cloud
+disk_gb: 40
+disclosure_runs_per_day: 2
+repo_url: https://github.com/rsmiani/v6lure
+groups:
+  - {name: control, role: control}
+  - {name: crawler, role: crawler}
+  - {name: dns,     role: dns}
+  - {name: peer,    role: peer}
+# Exp. A of the paper used instead:
+#  - {name: search, role: search-engines}
+#  - {name: forums, role: forums}

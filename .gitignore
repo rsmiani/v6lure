@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+data/
+results/
+*.pcap
+agent/services/*.pem

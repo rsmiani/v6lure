@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use v6lure, please cite the paper below."
+title: "v6lure: IPv6-only cloud honeypots for address-disclosure experiments"
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/rsmiani/v6lure"
+authors:
+  - {family-names: Mundim, given-names: Luan Teodoro, affiliation: "Federal University of Uberlândia"}
+  - {family-names: Sendin, given-names: Ivan da Silva, affiliation: "Federal University of Uberlândia"}
+  - {family-names: Miani, given-names: Rodrigo Sanches, affiliation: "Federal University of Uberlândia"}
+preferred-citation:
+  type: conference-paper
+  title: "Nobody Knocks: Lessons Learned from Trying to Get IPv6 Honeypots Found in the Public Cloud"
+  authors:
+    - {family-names: Mundim, given-names: Luan Teodoro}
+    - {family-names: Sendin, given-names: Ivan da Silva}
+    - {family-names: Miani, given-names: Rodrigo Sanches}
+  collection-title: "IEEE/IFIP Network Operations and Management Symposium (NOMS), Experience Session (submitted)"
+  year: 2027
