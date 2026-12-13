@@ -1,0 +1,3 @@
+# One IPv6 address per line: other *disclosure* instances or a dedicated sink.
+# Never list control instances here.
+2001:db8:1::

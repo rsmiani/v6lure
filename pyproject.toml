@@ -7,7 +7,7 @@ name = "v6lure"
 version = "1.0.0"
 description = "IPv6-only cloud honeypots for address-disclosure experiments"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [{name = "Luan Teodoro Mundim"}, {name = "Ivan da Silva Sendin"}, {name = "Rodrigo Sanches Miani"}]
 dependencies = ["pyyaml>=6"]

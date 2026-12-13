@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 *.egg-info/
 .venv/
-data/
-results/
+/data/
+/results/
 *.pcap
 agent/services/*.pem

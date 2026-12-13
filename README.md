@@ -3,7 +3,7 @@
 **IPv6-only cloud honeypots for address-disclosure experiments.**
 
 [![tests](https://github.com/rsmiani/v6lure/actions/workflows/tests.yml/badge.svg)](https://github.com/rsmiani/v6lure/actions/workflows/tests.yml)
-![python](https://img.shields.io/badge/python-3.9%2B-blue) ![license](https://img.shields.io/badge/license-MIT-green)
+![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-MIT-green)
 
 An IPv6 /64 holds 2<sup>64</sup> addresses, so nobody scans a host whose address has not leaked somewhere.
 That protects ordinary servers, but it also means an IPv6 honeypot that nobody knows about records nothing.
@@ -69,7 +69,7 @@ python analysis/plots.py --results results/ --out figs/
 v6lure destroy -c exp.yaml
 ```
 
-Requirements: Python ≥ 3.9 and the Google Cloud CLI (`gcloud`) authenticated to a project with
+Requirements: Python ≥ 3.10 and the Google Cloud CLI (`gcloud`) authenticated to a project with
 Compute Engine enabled. The analysis needs `tshark`, `pandas` and `matplotlib`.
 
 ## Configuration
